@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wool Dressing Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #F2F1EC;
+    --card: #FFFFFF;
+    --ink: #1E2422;
+    --muted: #6B716E;
+    --line: #E3E2DC;
+    --teal: #2F6B66;
+    --teal-ink: #FFFFFF;
+    --teal-soft: #E3EFEC;
+    --pill: #1E2321;
+    --pill-ink: #FFFFFF;
+    --alert-bg: #F7E8DC;
+    --alert-ink: #9B4720;
+    --warn: #A8670A;
+    --bad: #B3362B;
+    --tap: 64px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #141816;
+      --card: #1D2321;
+      --ink: #ECEFEC;
+      --muted: #9AA29E;
+      --line: #2E3633;
+      --teal: #63B5AD;
+      --teal-ink: #0E1716;
+      --teal-soft: #1C3331;
+      --pill: #ECEFEC;
+      --pill-ink: #141816;
+      --alert-bg: #3A271C;
+      --alert-ink: #F0A57E;
+      --warn: #E6AE55;
+      --bad: #F08C84;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    font-size: 17px;
+    line-height: 1.4;
+    -webkit-text-size-adjust: 100%;
+  }
+  body.xl { --tap: 78px; font-size: 19px; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  .screen {
+    display: none;
+    max-width: 520px; margin: 0 auto;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(110px + env(safe-area-inset-bottom, 0px));
+  }
+  .screen.active { display: block; }
+  #screen-connect { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+
+  .kicker { font-size: 13px; color: var(--muted); letter-spacing: .04em; margin: 0 0 2px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+  h1 { font-size: 26px; margin: 0; line-height: 1.15; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  .footnote { text-align: center; color: var(--muted); font-size: 13px; margin-top: 14px; }
+
+  /* Buttons */
+  button {
+    font: inherit; font-weight: 600;
+    min-height: var(--tap);
+    border-radius: 999px;
+    border: 2px solid var(--teal);
+    background: var(--teal); color: var(--teal-ink);
+    padding: 0 22px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  button.quiet { background: transparent; color: var(--teal); }
+  button.link { background: none; border: none; color: var(--teal); min-height: 48px; padding: 0 4px; text-decoration: underline; }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  button:disabled { opacity: .45; }
+  button svg { width: 20px; height: 20px; flex: none; }
+  .wide { width: 100%; }
+  .pair { display: flex; gap: 12px; margin-top: 14px; }
+  .pair > button { flex: 1; padding: 0 10px; }
+  body.left-hand .pair { flex-direction: row-reverse; }
+
+  /* Status pill */
+  .pill-status {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 600;
+    padding: 5px 10px; border-radius: 999px;
+    background: var(--teal-soft); color: var(--teal);
+    white-space: nowrap;
+  }
+  .pill-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pill-status.waiting { background: transparent; color: var(--warn); border: 1px solid currentColor; }
+  .pill-status.off { background: transparent; color: var(--bad); border: 1px solid currentColor; }
+
+  /* Connect */
+  .info {
+    background: var(--teal-soft); border-radius: 14px; padding: 14px 16px;
+    display: flex; gap: 12px; align-items: flex-start; margin-bottom: 20px;
+  }
+  .info svg { width: 22px; height: 22px; color: var(--teal); flex: none; margin-top: 2px; }
+  .info p { margin: 0; }
+  .sensor-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border: 2px solid var(--teal);
+  }
+  .sensor-row strong { display: block; }
+
+  /* Live */
+  .readings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .reading { margin: 0; }
+  .reading .label { font-size: 14px; font-weight: 600; }
+  .reading .value { font-size: clamp(40px, 13vw, 52px); font-weight: 600; line-height: 1.1; margin: 4px 0 2px; letter-spacing: -0.02em; }
+  .reading .unit { font-family: "IBM Plex Sans", sans-serif; font-size: 15px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-left: 2px; }
+  .reading .change { font-size: 13px; color: var(--muted); }
+  .reading .flag { font-size: 13px; color: var(--bad); font-weight: 600; }
+  .stale .reading .value { color: var(--muted); }
+  .rows .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .rows .row:last-child { border-bottom: none; }
+  .rows .row span:first-child { color: var(--muted); font-size: 15px; }
+  .rows .row span:last-child { font-weight: 600; text-align: right; }
+  .in-range { color: var(--teal); }
+  .out-range { color: var(--alert-ink); }
+  .banner {
+    background: var(--alert-bg); color: var(--alert-ink);
+    border: none; border-radius: 14px; width: 100%;
+    justify-content: flex-start; text-align: left; padding: 12px 16px; margin-bottom: 12px;
+  }
+  .answer { border-left: 4px solid var(--teal); }
+
+  /* Segmented controls */
+  .seg { display: flex; gap: 8px; margin-bottom: 12px; }
+  .seg button {
+    flex: 1; min-height: 56px; padding: 0 6px;
+    background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  }
+  body.xl .seg button { min-height: var(--tap); }
+  .seg button[aria-pressed="true"] { background: var(--pill); color: var(--pill-ink); border-color: var(--pill); }
+
+  /* Charts */
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .chart-head h2 { margin: 0; }
+  .chart-head .mono { font-size: 14px; color: var(--muted); }
+  .chart { width: 100%; height: 100px; display: block; margin: 12px 0 8px; }
+  .axis { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .nodata { color: var(--muted); font-size: 15px; padding: 30px 0; text-align: center; }
+
+  /* Alerts */
+  .alert-card { background: var(--alert-bg); border-radius: 16px; padding: 14px 16px; margin-bottom: 18px; }
+  .alert-card .title { display: flex; justify-content: space-between; gap: 10px; color: var(--alert-ink); font-weight: 700; margin-bottom: 6px; }
+  .alert-card p { margin: 0; font-size: 15px; }
+  .rating { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .rating button {
+    justify-content: flex-start; gap: 14px;
+    background: var(--card); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 16px; padding: 0 14px; font-weight: 600;
+  }
+  .rating .num {
+    width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--muted);
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 400; flex: none;
+  }
+  .rating button[aria-pressed="true"] { background: var(--teal-soft); border: 2px solid var(--teal); }
+  .rating button[aria-pressed="true"] .num { background: var(--teal); border-color: var(--teal); color: var(--teal-ink); }
+  textarea {
+    width: 100%; min-height: 90px; margin-top: 12px; padding: 12px;
+    font: inherit; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px;
+  }
+  .history-item { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .history-item:last-child { border-bottom: none; }
+
+  /* Settings */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    width: 100%; min-height: var(--tap);
+    background: var(--card); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 16px; padding: 8px 14px; margin-bottom: 10px; text-align: left; font-weight: 600;
+  }
+  .toggle-row small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+  .switch { width: 52px; height: 32px; border-radius: 999px; background: var(--line); position: relative; flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .toggle-row[aria-checked="true"] .switch { background: var(--teal); }
+  .toggle-row[aria-checked="true"] .switch::after { transform: translateX(20px); }
+  .stepper { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .stepper .controls { display: flex; align-items: center; gap: 10px; }
+  .stepper button { width: var(--tap); padding: 0; font-size: 26px; }
+  .stepper .mono { min-width: 64px; text-align: center; font-size: 18px; }
+
+  /* Bottom navigation */
+  nav {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: var(--card); border-top: 1px solid var(--line);
+    display: flex; justify-content: center;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  nav.hidden { display: none; }
+  nav .inner { display: flex; width: 100%; max-width: 520px; }
+  nav button {
+    flex: 1; flex-direction: column; gap: 2px;
+    background: none; border: none; border-radius: 0; color: var(--muted);
+    font-size: 13px; font-weight: 600; min-height: 68px; padding: 6px 0; position: relative;
+  }
+  nav button svg { width: 24px; height: 24px; }
+  nav button[aria-current="page"] { color: var(--teal); }
+  .badge {
+    position: absolute; top: 6px; left: 54%;
+    min-width: 20px; height: 20px; border-radius: 10px; padding: 0 5px;
+    background: var(--bad); color: #fff; font-size: 12px; line-height: 20px;
+  }
+
+  .demo-note { display: none; background: var(--alert-bg); color: var(--alert-ink); border-radius: 12px; padding: 8px 12px; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+  body.demo .demo-note { display: block; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ================= CONNECT ================= -->
+<section class="screen" id="screen-connect">
+  <p class="kicker">Step 1 of 1</p>
+  <h1 style="margin-bottom:16px">Connect a sensor</h1>
+  <div class="info">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+    <p>Switch on the dressing’s board and keep your phone within a few metres. Bluetooth must be on.</p>
+  </div>
+  <div class="info" id="noBluetooth" hidden style="background:var(--alert-bg)">
+    <p>This browser can’t use Bluetooth. On an iPhone, open this page in the Bluefy app to connect a real sensor. You can still try the app with sample data.</p>
+  </div>
+
+  <div id="knownSensor" hidden>
+    <h2>Last used sensor</h2>
+    <div class="card sensor-row">
+      <div><strong id="knownName">WD-01</strong><span class="small muted">Temperature and humidity sensor</span></div>
+      <button id="reconnectKnown">Connect</button>
+    </div>
+  </div>
+
+  <button class="wide" id="findBtn">Find sensors nearby</button>
+  <p class="small muted">Your phone shows a list of sensors it can see. Tap your sensor’s name, then tap Pair.</p>
+  <p id="connectMsg" class="small" style="color:var(--bad)"></p>
+  <button class="wide quiet" id="demoBtn">Try with sample data</button>
+  <p class="small muted">No sensor needed. Shows a week of made-up readings and live readings that trigger an alert within a minute.</p>
+  <p><strong>Only needed once.</strong> After this, the app reconnects to the same sensor by itself while it stays open.</p>
+  <p class="footnote">Research prototype, not a medical device</p>
+</section>
+
+<!-- ================= LIVE ================= -->
+<section class="screen" id="screen-live">
+  <p class="demo-note">Sample data, not a real sensor</p>
+  <div class="top">
+    <div>
+      <p class="kicker mono" id="liveSensorName">WD-01</p>
+      <h1>Live readings</h1>
+    </div>
+    <span class="pill-status off" id="livePill">Not connected</span>
+  </div>
+
+  <button class="wide quiet" id="liveReconnect" hidden style="margin-bottom:12px">Reconnect sensor</button>
+  <button class="banner" id="liveAlertBanner" hidden></button>
+
+  <div class="readings stale" id="readings">
+    <div class="card reading">
+      <div class="label">Temperature</div>
+      <div class="value mono" id="tempValue">–<span class="unit">°C</span></div>
+      <div class="flag" id="tempFlag"></div>
+      <div class="change" id="tempChange">Not enough data yet</div>
+    </div>
+    <div class="card reading">
+      <div class="label">Humidity</div>
+      <div class="value mono" id="humValue">–<span class="unit">% RH</span></div>
+      <div class="flag" id="humFlag"></div>
+      <div class="change" id="humChange">Not enough data yet</div>
+    </div>
+  </div>
+
+  <div class="card rows">
+    <div class="row"><span>Last reading</span><span class="mono" id="lastReading">–</span></div>
+    <div class="row"><span>Alert status</span><span id="alertStatus">–</span></div>
+    <div class="row"><span>Readings saved today</span><span class="mono" id="savedToday">0</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Recent changes</h2>
+    <p style="margin:0" id="recentChanges">Waiting for readings.</p>
+  </div>
+
+  <div class="card answer" id="answerCard" hidden>
+    <h2 id="answerQ">You asked</h2>
+    <p style="margin:0" id="answerText"></p>
+  </div>
+  <div id="askTyped" hidden>
+    <textarea id="askInput" placeholder="Type a question, or tap the microphone on your keyboard. For example: what is the humidity?"></textarea>
+    <div class="pair">
+      <button class="quiet" id="askCancel">Cancel</button>
+      <button id="askSend">Ask</button>
+    </div>
+  </div>
+  <button class="wide" id="askBtn" style="margin-top:4px">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    <span id="askLabel">Ask by voice</span>
+  </button>
+  <p class="footnote">Research prototype, not a medical device</p>
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section class="screen" id="screen-history">
+  <p class="demo-note">Sample data, not a real sensor</p>
+  <p class="kicker mono" id="histSensorName">WD-01</p>
+  <h1 style="margin-bottom:14px">History</h1>
+  <div class="seg" id="rangeSeg" role="group" aria-label="Time range">
+    <button data-range="1" aria-pressed="false">1 h</button>
+    <button data-range="6" aria-pressed="true">6 h</button>
+    <button data-range="24" aria-pressed="false">24 h</button>
+    <button data-range="168" aria-pressed="false">7 days</button>
+  </div>
+
+  <div class="card">
+    <div class="chart-head"><h2>Temperature</h2><span class="mono" id="tempRange">–</span></div>
+    <div id="tempChartWrap"></div>
+  </div>
+  <div class="card">
+    <div class="chart-head"><h2>Humidity</h2><span class="mono" id="humRange">–</span></div>
+    <div id="humChartWrap"></div>
+  </div>
+  <p class="small muted" style="margin:0">Shaded band = experimental range</p>
+
+  <div class="pair">
+    <button class="quiet" id="readAloudBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
+      Read aloud
+    </button>
+    <button id="exportBtn">Export CSV</button>
+  </div>
+  <div id="csvFallback" hidden>
+    <p class="small">If no file appeared, tap Copy CSV and paste it into Notes or an email.</p>
+    <button class="wide quiet" id="copyCsvBtn">Copy CSV</button>
+  </div>
+</section>
+
+<!-- ================= ALERTS ================= -->
+<section class="screen" id="screen-alerts">
+  <p class="demo-note">Sample data, not a real sensor</p>
+  <p class="kicker">Experimental thresholds</p>
+  <h1 style="margin-bottom:14px">Alerts</h1>
+
+  <div id="alertCurrent"></div>
+
+  <div id="ratingBlock" hidden>
+    <h2>How was the timing?</h2>
+    <p class="small muted" style="margin:0" id="ratingHint">Tap one, or just say the number. Your opinion, not ground truth.</p>
+    <div class="rating" id="ratingList"></div>
+    <textarea id="commentBox" hidden placeholder="Your comment. You can tap the microphone on your keyboard to speak it."></textarea>
+    <div class="pair">
+      <button class="quiet" id="commentBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <span id="commentLabel">Say a comment</span>
+      </button>
+      <button id="saveRatingBtn">Save</button>
+    </div>
+    <button class="link" id="dismissBtn">Dismiss without rating</button>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h2>Earlier alerts</h2>
+    <div id="alertHistory"><p class="muted small" style="margin:0">No alerts yet.</p></div>
+  </div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="screen" id="screen-settings">
+  <p class="kicker">Made to fit you</p>
+  <h1 style="margin-bottom:14px">Settings</h1>
+  <div class="seg" id="settingsSeg" role="group" aria-label="Settings section">
+    <button data-tab="access" aria-pressed="true">Access</button>
+    <button data-tab="thresholds" aria-pressed="false">Thresholds</button>
+  </div>
+
+  <div id="tab-access">
+    <button class="toggle-row" role="switch" data-setting="readAloud"><span>Read alerts aloud</span><span class="switch"></span></button>
+    <button class="toggle-row" role="switch" data-setting="vibrate"><span>Vibrate on alerts<small id="vibrateNote"></small></span><span class="switch"></span></button>
+    <button class="toggle-row" role="switch" data-setting="listenAfter"><span>Listen for an answer after alerts<small id="listenNote"></small></span><span class="switch"></span></button>
+    <button class="toggle-row" role="switch" data-setting="xl"><span>Extra-large buttons</span><span class="switch"></span></button>
+    <button class="toggle-row" role="switch" data-setting="autoReconnect"><span>Reconnect sensor automatically</span><span class="switch"></span></button>
+
+    <h2 style="margin-top:18px">Main buttons on my</h2>
+    <div class="seg" id="sideSeg" role="group" aria-label="Main buttons side">
+      <button data-side="left" aria-pressed="false">Left side</button>
+      <button data-side="right" aria-pressed="true">Right side</button>
+    </div>
+    <p class="small muted">Tap only: nothing needs holding, swiping or dragging. Works with phone Voice Control and Switch Control.</p>
+
+    <h2 style="margin-top:18px">Sensor</h2>
+    <button class="wide quiet" id="changeSensorBtn">Connect a different sensor</button>
+  </div>
+
+  <div id="tab-thresholds" hidden>
+    <p class="small muted">These are placeholders for testing, not clinical limits. Agree real values as a team.</p>
+    <div class="card stepper" data-key="tempHigh" data-step="0.5" data-unit="°C">
+      <span>Temperature above</span>
+      <span class="controls"><button class="quiet" data-dir="-1" aria-label="Lower">−</button><span class="mono"></span><button class="quiet" data-dir="1" aria-label="Raise">+</button></span>
+    </div>
+    <div class="card stepper" data-key="humHigh" data-step="1" data-unit="%">
+      <span>Humidity above</span>
+      <span class="controls"><button class="quiet" data-dir="-1" aria-label="Lower">−</button><span class="mono"></span><button class="quiet" data-dir="1" aria-label="Raise">+</button></span>
+    </div>
+    <div class="card stepper" data-key="humLow" data-step="1" data-unit="%">
+      <span>Humidity below</span>
+      <span class="controls"><button class="quiet" data-dir="-1" aria-label="Lower">−</button><span class="mono"></span><button class="quiet" data-dir="1" aria-label="Raise">+</button></span>
+    </div>
+    <div class="card stepper" data-key="quietMin" data-step="5" data-unit="min">
+      <span>Wait before alerting again</span>
+      <span class="controls"><button class="quiet" data-dir="-1" aria-label="Lower">−</button><span class="mono"></span><button class="quiet" data-dir="1" aria-label="Raise">+</button></span>
+    </div>
+    <button class="wide quiet" id="resetThresholds">Reset to starting values</button>
+  </div>
+</section>
+
+<!-- ================= NAV ================= -->
+<nav class="hidden" id="nav">
+  <div class="inner">
+    <button data-go="live">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Live</button>
+    <button data-go="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-6"/></svg>History</button>
+    <button data-go="alerts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>Alerts<span class="badge" id="alertBadge" hidden></span></button>
+    <button data-go="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+  </div>
+</nav>
+
+<script>
+// ===== Must match the Arduino sketch =====
+const SERVICE_UUID = "6e1f0001-5a3c-4b8e-9d2a-7c1e0b3f4a01";
+const READING_UUID = "6e1f0002-5a3c-4b8e-9d2a-7c1e0b3f4a01";
+
+// ===== Data-quality checks (placeholders) =====
+const TEMP_MIN = -10, TEMP_MAX = 60, HUM_MIN = 0, HUM_MAX = 100;
+const JUMP_C = 5, STUCK_MINUTES = 10, STALE_SECONDS = 15;
+
+const DEFAULTS = {
+  readAloud: true, vibrate: true, listenAfter: true, xl: false, autoReconnect: true, side: "right",
+  tempHigh: 35.5, humHigh: 85, humLow: 40, quietMin: 30
+};
+const MAX_RAW = 30000;          // individual readings kept
+const MAX_MINUTES = 7 * 24 * 60; // one-minute averages kept (7 days)
+
+const FLAG_WORDS = { ok: "OK", missing: "Missing value", out_of_range: "Impossible value", implausible_jump: "Sudden jump", stuck_value: "Value stuck" };
+const ALERT_TITLES = { temp_high: "Temperature above range", hum_high: "Humidity above range", hum_low: "Humidity below range" };
+const RATING_LABELS = ["Not needed", "Slightly early", "Well timed", "Somewhat late", "Much too late"];
+
+const $ = id => document.getElementById(id);
+const clock = d => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const hm = d => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const fmt = v => (v === null || v === undefined || isNaN(v)) ? "–" : Number(v).toFixed(1);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ===== Storage =====
+function load(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (e) { return fallback; } }
+let demo = false;
+function store(key, value) { if (demo && key !== "wd-settings") return; try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+
+let settings = Object.assign({}, DEFAULTS, load("wd-settings", {}));
+let raw = load("wd-raw", []);            // [iso, seq, temp, hum, flag]
+let minutes = load("wd-minutes", []);    // [minuteMs, tempAvg, humAvg]
+let alerts = load("wd-alerts", []);
+let unsaved = 0;
+
+function saveAll() {
+  if (raw.length > MAX_RAW) raw = raw.slice(-MAX_RAW);
+  if (minutes.length > MAX_MINUTES) minutes = minutes.slice(-MAX_MINUTES);
+  store("wd-raw", raw); store("wd-minutes", minutes); store("wd-alerts", alerts); store("wd-settings", settings);
+  unsaved = 0;
+}
+window.addEventListener("pagehide", saveAll);
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveAll(); });
+
+// ===== Navigation =====
+function go(name) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === "screen-" + name));
+  $("nav").classList.toggle("hidden", name === "connect");
+  document.querySelectorAll("nav button").forEach(b => { if (b.dataset.go === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  if (name === "history") drawHistory();
+  if (name === "alerts") renderAlerts();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+
+// ===== Speech =====
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+function speak(text) {
+  try {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-GB";
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function listenOnce(onText, onFail) {
+  if (!Recognition) { onFail && onFail(); return; }
+  try {
+    const r = new Recognition();
+    r.lang = "en-GB"; r.interimResults = false; r.maxAlternatives = 1;
+    r.onresult = e => onText(e.results[0][0].transcript);
+    r.onerror = () => onFail && onFail();
+    r.start();
+  } catch (e) { onFail && onFail(); }
+}
+
+// ===== Bluetooth =====
+let device = null, connected = false, reconnectTimer = null, manualDisconnect = false;
+
+if (!navigator.bluetooth) { $("noBluetooth").hidden = false; $("findBtn").disabled = true; }
+
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]); }
+
+async function pickSensor() {
+  if (demo) stopDemo();
+  $("connectMsg").textContent = "";
+  try {
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE_UUID] }] });
+    device.addEventListener("gattserverdisconnected", onDisconnected);
+    await connectDevice();
+  } catch (err) {
+    if (err.name !== "NotFoundError") $("connectMsg").textContent = "Couldn’t connect. Check the board is switched on and not connected to another app, then try again.";
+  }
+}
+
+async function connectDevice() {
+  setPill("waiting", "Connecting…");
+  const server = await withTimeout(device.gatt.connect(), 10000);
+  const service = await server.getPrimaryService(SERVICE_UUID);
+  const ch = await service.getCharacteristic(READING_UUID);
+  ch.addEventListener("characteristicvaluechanged", e => handleMessage(new TextDecoder().decode(e.target.value)));
+  await ch.startNotifications();
+  connected = true;
+  clearTimeout(reconnectTimer);
+  const name = device.name || "Sensor";
+  ["liveSensorName", "histSensorName"].forEach(id => $(id).textContent = name);
+  $("knownName").textContent = name;
+  $("knownSensor").hidden = false;
+  setPill("waiting", "Waiting");
+  $("liveReconnect").hidden = true;
+  go("live");
+}
+
+function onDisconnected() {
+  connected = false;
+  saveAll();
+  setPill("off", "Not connected");
+  $("readings").classList.add("stale");
+  $("liveReconnect").hidden = false;
+  if (settings.autoReconnect && !manualDisconnect) scheduleReconnect();
+  manualDisconnect = false;
+}
+
+function scheduleReconnect() {
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(async () => {
+    if (connected || !device || !settings.autoReconnect) return;
+    setPill("waiting", "Reconnecting…");
+    try { await connectDevice(); } catch (e) { setPill("off", "Not connected"); scheduleReconnect(); }
+  }, 5000);
+}
+
+async function reconnectNow() {
+  if (demo) stopDemo();
+  if (!device) { go("connect"); return; }
+  try { await connectDevice(); } catch (e) { setPill("off", "Not connected"); }
+}
+
+function setPill(kind, text) {
+  const p = $("livePill");
+  p.className = "pill-status" + (kind === "live" ? "" : " " + kind);
+  p.textContent = text;
+}
+
+$("findBtn").addEventListener("click", pickSensor);
+$("reconnectKnown").addEventListener("click", reconnectNow);
+$("liveReconnect").addEventListener("click", reconnectNow);
+$("changeSensorBtn").addEventListener("click", () => {
+  if (demo) stopDemo();
+  if (device && device.gatt.connected) { manualDisconnect = true; device.gatt.disconnect(); }
+  device = null;
+  go("connect");
+});
+
+// ===== Readings =====
+let lastSeq = null, lastValid = null, stuckSince = null, lastReadingAt = null, latest = null;
+let bucket = null;   // current minute being averaged
+
+function handleMessage(text) {
+  const parts = text.trim().split(",");
+  const seq = parseInt(parts[0], 10);
+  const num = s => (s === undefined || s.trim() === "") ? null : parseFloat(s);
+  const temp = num(parts[1]), hum = num(parts[2]);
+  const now = new Date();
+
+  if (lastSeq !== null && !isNaN(seq) && seq <= lastSeq) { /* board restarted */ }
+  lastSeq = seq;
+
+  const flag = checkReading(temp, hum, now);
+  raw.push([now.toISOString(), seq, temp, hum, flag]);
+  latest = { temp, hum, flag, at: now };
+  lastReadingAt = now;
+
+  if (flag === "ok") {
+    addToMinute(now, temp, hum);
+    checkAlerts(temp, hum, now);
+  }
+  if (++unsaved >= 10) saveAll();
+
+  setPill("live", "Connected");
+  $("readings").classList.remove("stale");
+  renderLive();
+}
+
+function checkReading(temp, hum, now) {
+  if (temp === null || hum === null || isNaN(temp) || isNaN(hum)) return "missing";
+  if (temp < TEMP_MIN || temp > TEMP_MAX || hum < HUM_MIN || hum > HUM_MAX) return "out_of_range";
+  let flag = "ok";
+  if (lastValid && Math.abs(temp - lastValid.temp) > JUMP_C) flag = "implausible_jump";
+  if (lastValid && temp === lastValid.temp && hum === lastValid.hum) {
+    if (stuckSince === null) stuckSince = now;
+    if (flag === "ok" && now - stuckSince >= STUCK_MINUTES * 60000) flag = "stuck_value";
+  } else stuckSince = null;
+  lastValid = { temp, hum };
+  return flag;
+}
+
+function addToMinute(now, temp, hum) {
+  const m = Math.floor(now.getTime() / 60000) * 60000;
+  if (bucket && bucket.m !== m) flushMinute();
+  if (!bucket) bucket = { m, t: 0, h: 0, n: 0 };
+  bucket.t += temp; bucket.h += hum; bucket.n++;
+}
+function flushMinute() {
+  if (bucket && bucket.n) minutes.push([bucket.m, +(bucket.t / bucket.n).toFixed(2), +(bucket.h / bucket.n).toFixed(2)]);
+  bucket = null;
+}
+function minuteSeries() {
+  const s = minutes.slice();
+  if (bucket && bucket.n) s.push([bucket.m, bucket.t / bucket.n, bucket.h / bucket.n]);
+  return s;
+}
+
+// ===== Alerts =====
+const alertState = {
+  temp_high: { armed: true, inRangeSince: null },
+  hum_high:  { armed: true, inRangeSince: null },
+  hum_low:   { armed: true, inRangeSince: null }
+};
+function outOfRange(type, t, h) {
+  if (type === "temp_high") return t > settings.tempHigh;
+  if (type === "hum_high") return h > settings.humHigh;
+  return h < settings.humLow;
+}
+function limitFor(type) { return type === "temp_high" ? settings.tempHigh : type === "hum_high" ? settings.humHigh : settings.humLow; }
+
+function checkAlerts(t, h, now) {
+  for (const type of Object.keys(alertState)) {
+    const st = alertState[type];
+    if (outOfRange(type, t, h)) {
+      st.inRangeSince = null;
+      if (st.armed) { fireAlert(type, type === "temp_high" ? t : h, now); st.armed = false; }
+    } else {
+      const open = alerts.slice().reverse().find(a => a.type === type && !a.backInAt);
+      if (open) { open.backInAt = now.toISOString(); store("wd-alerts", alerts); }
+      if (!st.armed) {
+        if (st.inRangeSince === null) st.inRangeSince = now;
+        if (now - st.inRangeSince >= settings.quietMin * 60000) st.armed = true;
+      }
+    }
+  }
+}
+
+function fireAlert(type, value, now) {
+  const id = "A" + String(alerts.length + 1).padStart(3, "0");
+  const a = { id, type, value, limit: limitFor(type), at: now.toISOString(), backInAt: null, rating: null, comment: "", dismissed: false, notified: [] };
+  if (settings.readAloud) {
+    const unit = type === "temp_high" ? "degrees" : "percent";
+    speak(`Alert. ${ALERT_TITLES[type]}. ${fmt(value)} ${unit}.`);
+    a.notified.push("read aloud");
+  }
+  if (settings.vibrate && navigator.vibrate) { navigator.vibrate([300, 150, 300]); a.notified.push("vibrated"); }
+  alerts.push(a);
+  store("wd-alerts", alerts);
+  pendingRating = null;
+  updateBadge();
+  if (settings.listenAfter && Recognition) {
+    setTimeout(() => listenOnce(txt => {
+      const n = numberFrom(txt);
+      if (n) { a.rating = n; store("wd-alerts", alerts); speak(`Saved. ${RATING_LABELS[n - 1]}.`); updateBadge(); renderAlerts(); }
+    }), 3500);
+  }
+  if (document.querySelector("#screen-alerts.active")) renderAlerts();
+}
+
+function numberFrom(text) {
+  const t = text.toLowerCase();
+  const words = { one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5 };
+  const d = t.match(/[1-5]/);
+  if (d) return +d[0];
+  for (const w of t.split(/\s+/)) if (words[w]) return words[w];
+  return null;
+}
+
+function openAlert() { return alerts.slice().reverse().find(a => a.rating === null && !a.dismissed); }
+function updateBadge() {
+  const n = alerts.filter(a => a.rating === null && !a.dismissed).length;
+  $("alertBadge").hidden = n === 0;
+  $("alertBadge").textContent = n;
+}
+
+let pendingRating = null;
+
+function renderAlerts() {
+  const a = openAlert();
+  if (!a) {
+    $("alertCurrent").innerHTML = '<div class="card"><p style="margin:0">No alerts waiting for a rating.</p></div>';
+    $("ratingBlock").hidden = true;
+  } else {
+    const isTemp = a.type === "temp_high";
+    const unit = isTemp ? " °C" : " %";
+    const verb = a.type === "hum_low" ? "Dropped to" : "Reached";
+    const back = a.backInAt ? `Back in range at ${hm(a.backInAt)}.` : "Still out of range.";
+    const told = a.notified.length ? ` ${a.notified.join(" and ").replace(/^./, c => c.toUpperCase())}.` : "";
+    $("alertCurrent").innerHTML = `
+      <div class="alert-card">
+        <div class="title"><span>${ALERT_TITLES[a.type]}</span><span class="mono">${hm(a.at)}</span></div>
+        <p>${verb} <strong>${fmt(a.value)}${unit}</strong> (limit ${a.limit}). ${back}${told} Stays here until you rate or dismiss it.</p>
+      </div>`;
+    $("ratingBlock").hidden = false;
+    $("ratingHint").textContent = Recognition ? "Tap one, or just say the number. Your opinion, not ground truth." : "Tap one. Your opinion, not ground truth.";
+    $("ratingList").innerHTML = RATING_LABELS.map((l, i) =>
+      `<button data-r="${i + 1}" aria-pressed="${pendingRating === i + 1}"><span class="num">${i + 1}</span>${l}</button>`).join("");
+    $("ratingList").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      pendingRating = +b.dataset.r;
+      $("ratingList").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    }));
+  }
+  const done = alerts.filter(x => x !== a).slice().reverse();
+  $("alertHistory").innerHTML = done.length ? done.map(x => `
+    <div class="history-item">
+      <span><strong>${ALERT_TITLES[x.type]}</strong><br><span class="small muted">${new Date(x.at).toLocaleDateString([], { day: "numeric", month: "short" })} ${hm(x.at)}, ${fmt(x.value)}${x.type === "temp_high" ? " °C" : " %"}${x.comment ? "<br>“" + esc(x.comment) + "”" : ""}</span></span>
+      <span class="small">${x.rating ? x.rating + ", " + RATING_LABELS[x.rating - 1] : x.dismissed ? "Dismissed" : "Not rated"}</span>
+    </div>`).join("") : '<p class="muted small" style="margin:0">No earlier alerts.</p>';
+  updateBadge();
+}
+
+$("commentBtn").addEventListener("click", () => {
+  const box = $("commentBox");
+  box.hidden = false;
+  if (Recognition) {
+    $("commentLabel").textContent = "Listening…";
+    listenOnce(t => { box.value = (box.value ? box.value + " " : "") + t; $("commentLabel").textContent = "Say a comment"; },
+               () => { $("commentLabel").textContent = "Say a comment"; box.focus(); });
+  } else box.focus();
+});
+$("saveRatingBtn").addEventListener("click", () => {
+  const a = openAlert();
+  if (!a) return;
+  if (!pendingRating && !$("commentBox").value.trim()) { $("ratingHint").textContent = "Tap a number first, then Save."; return; }
+  a.rating = pendingRating;
+  a.comment = $("commentBox").value.trim();
+  if (!a.rating) a.dismissed = true;
+  store("wd-alerts", alerts);
+  pendingRating = null;
+  $("commentBox").value = ""; $("commentBox").hidden = true;
+  renderAlerts();
+});
+$("dismissBtn").addEventListener("click", () => {
+  const a = openAlert();
+  if (!a) return;
+  a.dismissed = true; store("wd-alerts", alerts);
+  pendingRating = null; renderAlerts();
+});
+$("liveAlertBanner").addEventListener("click", () => go("alerts"));
+
+// ===== Live screen =====
+function changeOverHour(idx) {
+  const s = minuteSeries();
+  if (!latest || latest.flag !== "ok" || s.length < 2) return null;
+  const target = Date.now() - 3600000;
+  let best = null;
+  for (const p of s) if (Math.abs(p[0] - target) < 10 * 60000 && (!best || Math.abs(p[0] - target) < Math.abs(best[0] - target))) best = p;
+  if (!best) return null;
+  return (idx === 1 ? latest.temp : latest.hum) - best[idx];
+}
+function changeText(d, unit) {
+  if (d === null) return "Not enough data yet";
+  const sign = d > 0 ? "+" : d < 0 ? "−" : "±";
+  return `${sign}${Math.abs(d).toFixed(unit === "°C" ? 1 : 0)} in last hour`;
+}
+
+function renderLive() {
+  if (latest) {
+    const bad = latest.flag === "missing" || latest.flag === "out_of_range";
+    const tBad = bad && (latest.temp === null || latest.temp < TEMP_MIN || latest.temp > TEMP_MAX);
+    const hBad = bad && (latest.hum === null || latest.hum < HUM_MIN || latest.hum > HUM_MAX);
+    $("tempValue").innerHTML = (tBad ? "–" : fmt(latest.temp)) + '<span class="unit">°C</span>';
+    $("humValue").innerHTML = (hBad ? "–" : Math.round(latest.hum)) + '<span class="unit">% RH</span>';
+    const other = latest.flag === "implausible_jump" || latest.flag === "stuck_value";
+    $("tempFlag").textContent = tBad || other ? FLAG_WORDS[latest.flag] : "";
+    $("humFlag").textContent = hBad || latest.flag === "stuck_value" ? FLAG_WORDS[latest.flag] : "";
+    $("tempChange").textContent = changeText(changeOverHour(1), "°C");
+    $("humChange").textContent = changeText(changeOverHour(2), "%");
+
+    const outs = latest.flag === "ok" ? Object.keys(alertState).filter(t => outOfRange(t, latest.temp, latest.hum)) : [];
+    $("alertStatus").innerHTML = outs.length
+      ? `<span class="out-range">${outs.map(t => ALERT_TITLES[t]).join(", ")}</span>`
+      : `<span class="in-range">Within experimental range</span>`;
+  }
+  const today = new Date().toDateString();
+  $("savedToday").textContent = raw.filter(r => new Date(r[0]).toDateString() === today).length.toLocaleString();
+  $("recentChanges").textContent = recentChanges();
+  const a = openAlert();
+  $("liveAlertBanner").hidden = !a;
+  if (a) $("liveAlertBanner").textContent = `${ALERT_TITLES[a.type]} at ${hm(a.at)}. Tap to rate it.`;
+  updateBadge();
+}
+
+function recentChanges() {
+  if (!latest) return "Waiting for readings.";
+  const parts = [];
+  const dt = changeOverHour(1), dh = changeOverHour(2);
+  if (dt === null) parts.push("Not enough data yet to describe the last hour.");
+  else {
+    parts.push(Math.abs(dt) < 0.3 ? "Temperature is steady over the last hour." : `Temperature ${dt > 0 ? "rose" : "fell"} ${Math.abs(dt) > 1.5 ? "quickly" : "slowly"} over the last hour.`);
+    parts.push(Math.abs(dh) < 2 ? "Humidity is steady." : `Humidity ${dh > 0 ? "rose" : "fell"} by ${Math.round(Math.abs(dh))} %.`);
+  }
+  const hourAgo = Date.now() - 3600000;
+  const flagged = raw.filter(r => r[4] !== "ok" && new Date(r[0]) > hourAgo).length;
+  if (flagged) parts.push(`${flagged} reading${flagged === 1 ? " was" : "s were"} flagged as faulty in the last hour.`);
+  const last = alerts[alerts.length - 1];
+  parts.push(last ? `Last alert at ${hm(last.at)}.` : "No alerts yet.");
+  return parts.join(" ");
+}
+
+// "Last reading … ago" ticker
+setInterval(() => {
+  if (!lastReadingAt) return;
+  const secs = Math.round((Date.now() - lastReadingAt) / 1000);
+  $("lastReading").textContent = `${clock(lastReadingAt)} · ${secs} s ago`;
+  if (connected && secs > STALE_SECONDS) { setPill("waiting", "No new readings"); $("readings").classList.add("stale"); }
+}, 1000);
+
+// ===== Voice questions =====
+function answer(q) {
+  const t = q.toLowerCase();
+  if (!latest) return "There are no readings yet. Connect the sensor first.";
+  const temp = `The temperature is ${fmt(latest.temp)} degrees`;
+  const hum = `The humidity is ${Math.round(latest.hum)} percent`;
+  const dt = changeOverHour(1), dh = changeOverHour(2);
+  if (/alert|alarm/.test(t)) {
+    const today = alerts.filter(a => new Date(a.at).toDateString() === new Date().toDateString());
+    const waiting = alerts.filter(a => a.rating === null && !a.dismissed).length;
+    return `${today.length} alert${today.length === 1 ? "" : "s"} today.` + (waiting ? ` ${waiting} waiting for a rating.` : "");
+  }
+  if (/connect|sensor|bluetooth|working/.test(t)) return connected ? "The sensor is connected and sending readings." : "The sensor is not connected.";
+  if (/temp|hot|warm|cold/.test(t)) return `${temp}${dt !== null ? `, ${dt >= 0 ? "up" : "down"} ${Math.abs(dt).toFixed(1)} in the last hour` : ""}.`;
+  if (/humid|damp|wet|moist|dry/.test(t)) return `${hum}${dh !== null ? `, ${dh >= 0 ? "up" : "down"} ${Math.round(Math.abs(dh))} in the last hour` : ""}.`;
+  return `${temp}. ${hum}. ${recentChanges()}`;
+}
+function showAnswer(q) {
+  const a = answer(q);
+  $("answerQ").textContent = `You asked: “${q}”`;
+  $("answerText").textContent = a;
+  $("answerCard").hidden = false;
+  speak(a);
+}
+$("askBtn").addEventListener("click", () => {
+  if (Recognition) {
+    $("askLabel").textContent = "Listening…";
+    listenOnce(q => { $("askLabel").textContent = "Ask by voice"; showAnswer(q); },
+               () => { $("askLabel").textContent = "Ask by voice"; $("askTyped").hidden = false; $("askInput").focus(); });
+  } else { $("askTyped").hidden = false; $("askInput").focus(); }
+});
+$("askSend").addEventListener("click", () => { const q = $("askInput").value.trim(); if (q) showAnswer(q); $("askInput").value = ""; $("askTyped").hidden = true; });
+$("askCancel").addEventListener("click", () => { $("askInput").value = ""; $("askTyped").hidden = true; });
+
+// ===== History =====
+let rangeHours = 6;
+document.querySelectorAll("#rangeSeg button").forEach(b => b.addEventListener("click", () => {
+  rangeHours = +b.dataset.range;
+  document.querySelectorAll("#rangeSeg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  drawHistory();
+}));
+
+function drawHistory() {
+  const to = Date.now(), from = to - rangeHours * 3600000;
+  let pts = minuteSeries().filter(p => p[0] >= from);
+  // average into about 240 points so long ranges draw smoothly
+  const step = (to - from) / 240;
+  if (pts.length > 300) {
+    const out = []; let cur = null;
+    for (const p of pts) {
+      const k = Math.floor((p[0] - from) / step);
+      if (!cur || cur.k !== k) { if (cur) out.push([cur.t / cur.n, cur.a / cur.n, cur.b / cur.n]); cur = { k, t: 0, a: 0, b: 0, n: 0 }; }
+      cur.t += p[0]; cur.a += p[1]; cur.b += p[2]; cur.n++;
+    }
+    if (cur) out.push([cur.t / cur.n, cur.a / cur.n, cur.b / cur.n]);
+    pts = out;
+  }
+  drawChart("tempChartWrap", "tempRange", pts.map(p => [p[0], p[1]]), from, to, null, settings.tempHigh, "°C", 1);
+  drawChart("humChartWrap", "humRange", pts.map(p => [p[0], p[2]]), from, to, settings.humLow, settings.humHigh, "% RH", 0);
+}
+
+function drawChart(wrapId, rangeId, pts, from, to, bandLow, bandHigh, unit, dp) {
+  const wrap = $(wrapId);
+  if (pts.length < 2) {
+    $(rangeId).textContent = "–";
+    wrap.innerHTML = '<div class="nodata">No readings in this time yet.</div>';
+    return;
+  }
+  const ys = pts.map(p => p[1]);
+  const min = Math.min(...ys), max = Math.max(...ys);
+  $(rangeId).textContent = `${min.toFixed(dp)} – ${max.toFixed(dp)} ${unit}`;
+  const pad = Math.max(1, (max - min) * 0.25);
+  const lo = min - pad, hi = max + pad;
+  const W = 300, H = 100;
+  const x = t => ((t - from) / (to - from)) * W;
+  const y = v => H - ((v - lo) / (hi - lo)) * H;
+  const clampY = v => Math.max(0, Math.min(H, y(v)));
+
+  const bTop = clampY(bandHigh), bBot = bandLow === null ? H : clampY(bandLow);
+  let band = "";
+  if (bBot > bTop) {
+    band += `<rect x="0" y="${bTop}" width="${W}" height="${bBot - bTop}" fill="var(--teal-soft)"/>`;
+    if (bandHigh <= hi && bandHigh >= lo) band += `<line x1="0" x2="${W}" y1="${bTop}" y2="${bTop}" stroke="var(--teal)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`;
+    if (bandLow !== null && bandLow <= hi && bandLow >= lo) band += `<line x1="0" x2="${W}" y1="${bBot}" y2="${bBot}" stroke="var(--teal)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`;
+  }
+  // break the line where readings are missing
+  const gap = Math.max(3 * 60000, (to - from) / 100);
+  let d = "", prev = null;
+  for (const [t, v] of pts) {
+    d += (prev === null || t - prev > gap ? "M" : "L") + x(t).toFixed(1) + " " + y(v).toFixed(1) + " ";
+    prev = t;
+  }
+  const labels = [0, 1, 2, 3].map(i => {
+    const t = new Date(from + i * (to - from) / 3);
+    return rangeHours > 24 ? t.toLocaleDateString([], { weekday: "short" }) : hm(t);
+  });
+  wrap.innerHTML = `
+    <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${wrapId.startsWith("temp") ? "Temperature" : "Humidity"} over time">
+      ${band}
+      <path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    </svg>
+    <div class="axis">${labels.map(l => `<span>${l}</span>`).join("")}</div>`;
+}
+
+$("readAloudBtn").addEventListener("click", () => {
+  const from = Date.now() - rangeHours * 3600000;
+  const pts = minuteSeries().filter(p => p[0] >= from);
+  const span = rangeHours === 168 ? "the last 7 days" : rangeHours === 1 ? "the last hour" : `the last ${rangeHours} hours`;
+  if (pts.length < 2) { speak(`There are no readings for ${span} yet.`); return; }
+  const t = pts.map(p => p[1]), h = pts.map(p => p[2]);
+  const n = alerts.filter(a => new Date(a.at) >= from).length;
+  speak(`In ${span}, temperature was between ${Math.min(...t).toFixed(1)} and ${Math.max(...t).toFixed(1)} degrees. ` +
+        `Humidity was between ${Math.round(Math.min(...h))} and ${Math.round(Math.max(...h))} percent. ` +
+        `${n} alert${n === 1 ? "" : "s"}.`);
+});
+
+function buildCsv() {
+  const name = demo ? "WD-DEMO" : (device && device.name) || "WD-01";
+  const lines = ["timestamp,sensor_id,reading_seq,temperature_c,humidity_rh,battery_pct,flag"];
+  for (const [t, seq, temp, hum, flag] of raw) lines.push([t, name, seq, temp ?? "", hum ?? "", "", flag].join(","));
+  return lines.join("\n");
+}
+$("exportBtn").addEventListener("click", async () => {
+  saveAll();
+  const csv = buildCsv();
+  const fname = `wool-dressing-readings-${new Date().toISOString().slice(0, 10)}.csv`;
+  try {
+    const file = new File([csv], fname, { type: "text/csv" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: fname }); return; }
+  } catch (e) { if (e.name === "AbortError") return; }
+  try {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) {}
+  $("csvFallback").hidden = false;
+});
+$("copyCsvBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(buildCsv()); $("copyCsvBtn").textContent = "Copied"; }
+  catch (e) { $("copyCsvBtn").textContent = "Couldn’t copy on this phone"; }
+});
+
+// ===== Settings =====
+function applySettings() {
+  document.body.classList.toggle("xl", settings.xl);
+  document.body.classList.toggle("left-hand", settings.side === "left");
+  document.querySelectorAll(".toggle-row").forEach(r => r.setAttribute("aria-checked", !!settings[r.dataset.setting]));
+  document.querySelectorAll("#sideSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.side === settings.side));
+  document.querySelectorAll(".stepper").forEach(s => {
+    const k = s.dataset.key;
+    s.querySelector(".mono").textContent = `${settings[k]} ${s.dataset.unit}`;
+  });
+  $("vibrateNote").textContent = navigator.vibrate ? "" : "Not supported on this phone";
+  $("listenNote").textContent = Recognition ? "" : "Not supported in this browser";
+  store("wd-settings", settings);
+}
+document.querySelectorAll(".toggle-row").forEach(r => r.addEventListener("click", () => {
+  settings[r.dataset.setting] = !settings[r.dataset.setting];
+  applySettings();
+}));
+document.querySelectorAll("#sideSeg button").forEach(b => b.addEventListener("click", () => { settings.side = b.dataset.side; applySettings(); }));
+document.querySelectorAll("#settingsSeg button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#settingsSeg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  $("tab-access").hidden = b.dataset.tab !== "access";
+  $("tab-thresholds").hidden = b.dataset.tab !== "thresholds";
+}));
+document.querySelectorAll(".stepper").forEach(s => s.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  const k = s.dataset.key, step = +s.dataset.step;
+  let v = +(settings[k] + step * +b.dataset.dir).toFixed(1);
+  if (k === "quietMin") v = Math.max(0, v);
+  if (k.startsWith("hum")) v = Math.max(0, Math.min(100, v));
+  settings[k] = v;
+  applySettings();
+})));
+$("resetThresholds").addEventListener("click", () => {
+  ["tempHigh", "humHigh", "humLow", "quietMin"].forEach(k => settings[k] = DEFAULTS[k]);
+  applySettings();
+});
+
+// ===== Sample data mode =====
+let demoTimer = null, demoSeq = 0, demoStep = 0, demoRnd = Math.random;
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function makeDemoHistory() {
+  const rnd = mulberry32(7);
+  const now = Math.floor(Date.now() / 60000) * 60000;
+  const start = now - 7 * 86400000;
+  const mins = [], rows = [], list = [];
+  const st = { temp_high: { armed: true, since: null }, hum_high: { armed: true, since: null }, hum_low: { armed: true, since: null } };
+  const open = {};
+  let seq = 0;
+  const gapStart = start + 2.6 * 86400000;
+  for (let m = start; m < now; m += 60000) {
+    seq += 30;
+    if (m >= gapStart && m < gapStart + 20 * 60000) continue;   // Bluetooth dropout
+    const d = new Date(m);
+    const hour = d.getHours() + d.getMinutes() / 60;
+    const day = Math.floor((m - start) / 86400000);
+    const sinceChange = (hour - 9 + 24) % 24;                  // fresh dressing at 09:00
+    const base = day === 4 ? 36 : 46;
+    let hum = base + (87 - base) * (1 - Math.exp(-sinceChange / 5)) + 3 * Math.sin(m / 3600000 * 1.3) + (rnd() - 0.5) * 1.5;
+    let temp = 33 + 0.6 * Math.sin((hour - 9) / 24 * 2 * Math.PI) + (rnd() - 0.5) * 0.2;
+    if (hour < 6 && day % 3 === 1) temp += 3.1 * Math.sin(hour / 6 * Math.PI);   // heavy blanket overnight
+    temp = Math.round(temp * 10) / 10; hum = Math.round(Math.min(99, hum) * 10) / 10;
+    mins.push([m, temp, hum]);
+    rows.push([new Date(m).toISOString(), seq, temp, hum, "ok"]);
+    for (const type of Object.keys(st)) {
+      const s = st[type];
+      const out = type === "temp_high" ? temp > settings.tempHigh : type === "hum_high" ? hum > settings.humHigh : hum < settings.humLow;
+      if (out) {
+        s.since = null;
+        if (s.armed) {
+          const a = { id: "A" + String(list.length + 1).padStart(3, "0"), type, value: type === "temp_high" ? temp : hum,
+            limit: limitFor(type), at: new Date(m).toISOString(), backInAt: null, rating: null, comment: "", dismissed: false, notified: ["read aloud"] };
+          list.push(a); open[type] = a; s.armed = false;
+        }
+      } else {
+        if (open[type] && !open[type].backInAt) open[type].backInAt = new Date(m).toISOString();
+        if (!s.armed) { if (s.since === null) s.since = m; if (m - s.since >= settings.quietMin * 60000) s.armed = true; }
+      }
+    }
+  }
+  const pattern = [4, 3, 2, 4, 3, 5, 2, 3, 4];
+  list.forEach((a, i) => {
+    if (i === list.length - 1) return;                        // newest one waits for a rating
+    if (a.type === "hum_low") { a.rating = 1; a.comment = "Fresh dressing, this is expected."; }
+    else a.rating = pattern[i % pattern.length];
+    if (a.type === "temp_high" && i % 2) a.comment = "Under a heavy blanket.";
+  });
+  return { raw: rows, minutes: mins, alerts: list, lastSeq: seq };
+}
+
+function resetLiveState() {
+  bucket = null; lastSeq = null; lastValid = null; stuckSince = null; latest = null; lastReadingAt = null;
+  for (const k in alertState) { alertState[k].armed = true; alertState[k].inRangeSince = null; }
+}
+
+function startDemo() {
+  if (device && device.gatt && device.gatt.connected) { manualDisconnect = true; device.gatt.disconnect(); }
+  clearTimeout(reconnectTimer);
+  saveAll();                                  // keep real data safe first
+  demo = true;
+  document.body.classList.add("demo");
+  const hist = makeDemoHistory();
+  raw = hist.raw; minutes = hist.minutes; alerts = hist.alerts;
+  resetLiveState();
+  connected = true;
+  ["liveSensorName", "histSensorName"].forEach(id => $(id).textContent = "WD-DEMO");
+  $("liveReconnect").hidden = true;
+  setPill("waiting", "Waiting");
+  demoSeq = hist.lastSeq; demoStep = 0; demoRnd = mulberry32(11);
+  clearInterval(demoTimer);
+  demoTimer = setInterval(demoTick, 2000);
+  demoTick();
+  go("live");
+}
+
+function stopDemo() {
+  clearInterval(demoTimer); demoTimer = null;
+  demo = false;
+  document.body.classList.remove("demo");
+  connected = false;
+  raw = load("wd-raw", []); minutes = load("wd-minutes", []); alerts = load("wd-alerts", []);
+  resetLiveState();
+  ["liveSensorName", "histSensorName"].forEach(id => $(id).textContent = (device && device.name) || "WD-01");
+  setPill("off", "Not connected");
+  updateBadge();
+}
+
+function demoTick() {
+  demoStep++; demoSeq++;
+  const s = ((demoStep - 1) % 400) + 1;       // repeats about every 13 minutes
+  let hum = s < 40 ? 82 + s * 0.13 : s < 120 ? 87.2 - (s - 40) * 0.02 : 85.6 - Math.min(10, (s - 120) * 0.06);
+  let temp = 33.8 + Math.min(2.1, s * 0.012);
+  hum += (demoRnd() - 0.5) * 0.3; temp += (demoRnd() - 0.5) * 0.1;
+  const msg = (s === 25 || s === 26) ? `${demoSeq},,,` : `${demoSeq},${temp.toFixed(1)},${hum.toFixed(1)},`;
+  handleMessage(msg);
+}
+$("demoBtn").addEventListener("click", startDemo);
+
+// ===== Start =====
+applySettings();
+updateBadge();
+go("connect");
+
+// If the browser remembers a sensor from before, try reconnecting to it
+(async () => {
+  if (!navigator.bluetooth || !navigator.bluetooth.getDevices) return;
+  try {
+    const known = await navigator.bluetooth.getDevices();
+    if (known.length) {
+      device = known[0];
+      device.addEventListener("gattserverdisconnected", onDisconnected);
+      $("knownName").textContent = device.name || "Sensor";
+      $("knownSensor").hidden = false;
+      if (settings.autoReconnect) { try { await connectDevice(); } catch (e) {} }
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
